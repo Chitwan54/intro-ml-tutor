@@ -26,7 +26,8 @@ See [docs/architecture.md](docs/architecture.md).
 
 ```bash
 cp .env.example .env
-# Docker is required for Postgres and Neo4j
+# This machine uses Colima as the Docker runtime
+colima start --cpu 2 --memory 4
 docker compose -f infra/docker-compose.yml up -d
 ```
 

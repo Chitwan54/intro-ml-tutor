@@ -2,6 +2,13 @@
 
 Record what each build step taught. Newest entries go at the top.
 
+## 2026-12-22 — Step 1 local setup
+
+- Installed Colima plus the Docker CLI. Colima runs a Linux VM; Docker talks to that VM.
+- Started Postgres and Neo4j from `infra/docker-compose.yml`.
+- Postgres is the learner/memory store. Neo4j is the curriculum graph store.
+- Created `.env` from `.env.example`. `.env` is gitignored. `XAI_API_KEY` is still empty.
+
 ## 2026-12-22 — Phase 0 scaffold
 
 - Chose Intro ML as the subject, with learning agentic products as the main goal.

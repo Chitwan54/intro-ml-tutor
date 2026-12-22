@@ -2,6 +2,13 @@
 
 Record what each build step taught. Newest entries go at the top.
 
+## 2026-12-22 — Step 3 curriculum graph
+
+- Seeded 10 intro-ML concepts and 12 prerequisite edges in Neo4j.
+- The LLM still teaches the concept. Neo4j only stores the map.
+- A concept is unlocked when every prerequisite is known and the concept itself is not.
+- With only `what_is_ml` known, the unlock query returns `data_and_labels`.
+
 ## 2026-12-22 — Step 2 BKT in isolation
 
 - Implemented Bayesian Knowledge Tracing as plain Python, with no LLM and no database.

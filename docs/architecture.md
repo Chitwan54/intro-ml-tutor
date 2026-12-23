@@ -19,13 +19,13 @@ flowchart TD
   web --> api[FastAPI]
   voice --> api
   photo --> api
-  api --> safetyIn[Llama Guard 4 plus topic filter]
+  api --> safetyIn[Hosted Guard plus topic filter]
   safetyIn --> policy[Tutor policy LangGraph]
   policy --> curriculum[Neo4j curriculum graph]
   policy --> learnerModel[BKT learner model]
   policy --> memory[Episodic and semantic memory]
   policy --> llm[SpaceXSI Grok]
-  policy --> safetyOut[Llama Guard 4 plus topic filter]
+  policy --> safetyOut[Hosted Guard plus topic filter]
   safetyOut --> api
   learnerModel --> pg[(Postgres)]
   memory --> pg
@@ -36,10 +36,12 @@ flowchart TD
 
 LangGraph runs one turn at a time:
 
-1. `read_signal` — correct, partial, stuck, or asking for the answer
-2. `select_concept` — walk the Neo4j curriculum graph; prefer ready concepts with low mastery
+1. `select_concept` — walk the Neo4j curriculum graph; prefer ready concepts with low mastery
+2. `read_signal` — Grok labels the turn as correct, incorrect, partial, stuck, or asking for the answer
 3. `scaffold` — Socratic reply: ask first, hint if stuck, explain only after an attempt
 4. `update_mastery` — write the BKT update, episodic memory, and any semantic promotion
+
+Safety still gates the graph. The learner message is checked after concept selection, and the tutor reply is checked after scaffolding. A blocked turn skips `read_signal` and `scaffold`. Concept selection runs first so the classifier can see the current concept and the last tutor question. Only `correct` and `incorrect` update BKT.
 
 ## Learner model
 
@@ -73,15 +75,15 @@ Target coverage: 50–150 concepts, including data and labels, train/test split,
 - Access scoped by learner id
 - Retention and deletion documented from the start
 
-## Safety and Llama Guard 4
+## Safety and the hosted Guard
 
-Every input and model output passes Llama Guard 4 plus a topic filter that keeps the tutor on ML learning and blocks self-harm, adult content, and violence.
+Every input and model output passes a topic filter plus a hosted Guard. The topic filter catches obvious harmful or off-topic phrases. The Guard then classifies the remaining text against the tutor policy.
 
-Llama Guard 4 is Meta’s 12B multimodal safety classifier. It returns `safe` or `unsafe` plus violated categories. “Hosting” means downloading the weights and running inference locally.
+The current hosted model is GPT OSS Safeguard 20B on Groq. It is a safety classifier fine-tuned to follow a written policy. We send the tutor policy and the content to classify, and it returns JSON with `violation`, `category`, and `rationale`.
 
-This development machine is an Apple M4 with 16 GB unified memory. Llama Guard 4 12B needs about 22–27 GB at BF16, about 14–15 GB at 8-bit, and about 7–9 GB at 4-bit. The full-precision model does not fit. A 4-bit copy might load alone, then contend with macOS, Postgres, Neo4j, FastAPI, and Next.js.
+This development machine is an Apple M4 with 16 GB unified memory. A 20B Guard does not fit comfortably next to macOS, Postgres, Neo4j, FastAPI, and Next.js.
 
-**Default: call a hosted Llama Guard 4 endpoint.** Local hosting is optional later on a larger machine. The safety package exposes one interface so the backend can change without rewriting the tutor policy.
+**Default: call a hosted Guard endpoint.** The env names are generic (`GUARD_BASE_URL`, `GUARD_API_KEY`, `GUARD_MODEL`) so the backend can change later, including a smaller local fine-tuned model, without rewriting the tutor policy.
 
 ## LLM
 
@@ -102,7 +104,7 @@ Follow the current quickstart at implementation time: [https://docs.x.ai](https:
 ## Build phases
 
 - Phase 0: scaffold, architecture docs, git, daily commit
-- Phase 1: text tutor, LangGraph policy, BKT, Neo4j curriculum, memory, Llama Guard 4, web chat
+- Phase 1: text tutor, LangGraph policy, BKT, Neo4j curriculum, memory, hosted Guard, web chat
 - Phase 2: voice path and photo/notebook path
 - Phase 3: weekly reports, safety audit, pre/post learning study
 

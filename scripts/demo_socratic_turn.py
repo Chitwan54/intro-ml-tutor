@@ -18,6 +18,8 @@ from packages.tutor.turn import known_concept_ids, run_turn
 def reset_learner(learner_id: str) -> None:
     with connect() as conn:
         conn.execute("DELETE FROM episodic_turns WHERE learner_id = %s", (learner_id,))
+        conn.execute("DELETE FROM semantic_facts WHERE learner_id = %s", (learner_id,))
+        conn.execute("DELETE FROM sessions WHERE learner_id = %s", (learner_id,))
         conn.execute("DELETE FROM mastery WHERE learner_id = %s", (learner_id,))
         conn.commit()
 

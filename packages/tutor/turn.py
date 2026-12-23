@@ -1,4 +1,4 @@
-"""One tutor turn: pick an unlocked concept, ask Grok, optionally score with BKT."""
+"""One tutor turn: safety, memory, concept choice, Grok, then BKT."""
 
 from __future__ import annotations
 
@@ -6,7 +6,14 @@ from typing import Any, Callable
 
 from packages.curriculum.concepts import CONCEPTS
 from packages.curriculum.graph import unlocked_concepts
-from packages.memory.store import get_mastery, list_mastery, list_turns, record_turn
+from packages.memory.store import (
+    get_mastery,
+    list_mastery,
+    load_learner_context,
+    promote_semantic_memory,
+    record_turn,
+)
+from packages.safety.guard import SAFE_REFUSAL, check_text
 from packages.tutor.policy import scaffold_reply
 
 KNOWN_THRESHOLD = 0.40
@@ -44,25 +51,50 @@ def draft_reply(
     learner_id: str,
     learner_message: str,
     generate: Callable[[str, str], str] | None = None,
+    check: Callable[..., dict[str, Any]] | None = None,
 ) -> dict[str, Any]:
     """Choose a concept and get a Socratic reply without writing mastery yet."""
+    safety_check = check or check_text
     concept = select_concept(learner_id)
     mastery = get_mastery(learner_id, concept["id"])
-    history = [
-        turn for turn in list_turns(learner_id) if turn["concept_id"] == concept["id"]
-    ]
+    context = load_learner_context(learner_id, concept["id"])
+
+    inbound = safety_check(learner_message, role="user")
+    if not inbound["allowed"]:
+        return {
+            "concept": concept,
+            "tutor_reply": SAFE_REFUSAL,
+            "prior": mastery,
+            "blocked": True,
+            "safety": inbound,
+        }
+
     kwargs: dict[str, Any] = {
         "concept": concept,
         "learner_message": learner_message,
         "mastery": mastery,
-        "history": history,
+        "history": context["concept_turns"] or context["recent_turns"],
+        "semantic_facts": context["semantic_facts"],
+        "last_session_turns": context["last_session_turns"],
     }
     if generate is not None:
         kwargs["generate"] = generate
+    tutor_reply = scaffold_reply(**kwargs)
+
+    outbound = safety_check(
+        tutor_reply,
+        role="assistant",
+        user_message=learner_message,
+    )
+    if not outbound["allowed"]:
+        tutor_reply = SAFE_REFUSAL
+
     return {
         "concept": concept,
-        "tutor_reply": scaffold_reply(**kwargs),
+        "tutor_reply": tutor_reply,
         "prior": mastery,
+        "blocked": not outbound["allowed"],
+        "safety": outbound if not outbound["allowed"] else inbound,
     }
 
 
@@ -73,14 +105,27 @@ def run_turn(
     signal: str,
     correct: bool | None = None,
     generate: Callable[[str, str], str] | None = None,
+    check: Callable[..., dict[str, Any]] | None = None,
     tutor_reply: str | None = None,
     concept: dict[str, str] | None = None,
+    session_id: str | None = None,
 ) -> dict[str, Any]:
     """Run one Socratic turn. Score with BKT only when `correct` is provided."""
+    blocked = False
     if tutor_reply is None or concept is None:
-        drafted = draft_reply(learner_id, learner_message, generate=generate)
+        drafted = draft_reply(
+            learner_id,
+            learner_message,
+            generate=generate,
+            check=check,
+        )
         concept = drafted["concept"]
         tutor_reply = drafted["tutor_reply"]
+        blocked = bool(drafted["blocked"])
+
+    if blocked:
+        correct = None
+        signal = "blocked"
 
     stored = record_turn(
         learner_id=learner_id,
@@ -90,7 +135,9 @@ def run_turn(
         signal=signal,
         correct=bool(correct),
         update_bkt=correct is not None,
+        session_id=session_id,
     )
+    facts = promote_semantic_memory(learner_id)
     return {
         "concept": concept,
         "tutor_reply": tutor_reply,
@@ -101,4 +148,6 @@ def run_turn(
         "turn_id": stored["turn_id"],
         "scored": correct is not None,
         "correct": correct,
+        "blocked": blocked,
+        "semantic_facts": facts,
     }

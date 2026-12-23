@@ -14,7 +14,7 @@ See [docs/architecture.md](docs/architecture.md).
 - Bayesian knowledge tracing learner model
 - Neo4j curriculum graph
 - Postgres for learners, sessions, mastery, and memory
-- Llama Guard 4 + topic filter
+- Hosted Guard (GPT OSS Safeguard) + topic filter
 - SpaceXSI / xAI (`grok-4.7`) as the tutor LLM
 
 ## Branches

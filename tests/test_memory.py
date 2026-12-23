@@ -12,6 +12,8 @@ class LearnerStateTests(unittest.TestCase):
     def setUp(self) -> None:
         with connect() as conn:
             conn.execute("DELETE FROM episodic_turns")
+            conn.execute("DELETE FROM semantic_facts")
+            conn.execute("DELETE FROM sessions")
             conn.execute("DELETE FROM mastery")
             conn.execute("DELETE FROM learners")
             conn.commit()

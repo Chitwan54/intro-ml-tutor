@@ -2,6 +2,20 @@
 
 Record what each build step taught. Newest entries go at the top.
 
+## 2026-12-23 — Hosted Guard switched to GPT OSS Safeguard
+
+- Groq no longer hosts Llama Guard 4, so the hosted Guard is now GPT OSS Safeguard 20B.
+- Safeguard follows a written tutor policy and returns JSON: `violation`, `category`, and `rationale`.
+- Env names are generic `GUARD_*` values, so the model behind the Guard can change later.
+- The topic filter still runs first. If the Guard URL or key is empty, Guard is skipped.
+
+## 2026-12-23 — Steps 6 and 7 safety and cross-session memory
+
+- Safety sits around the model: topic filter first, then the hosted Guard when a key is configured.
+- A harmful request is blocked before Grok is called, and mastery does not change.
+- Episodic memory still stores every turn. Repeated asks for the answer promote to a semantic preference.
+- A new session loads the semantic summary, last-session turns, and current mastery.
+
 ## 2026-12-23 — Step 5 first Socratic LLM turn
 
 - Wired the tutor to SpaceXSI / xAI with a strict ask-first prompt.

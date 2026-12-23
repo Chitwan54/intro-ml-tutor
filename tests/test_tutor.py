@@ -23,6 +23,16 @@ def fake_generate(system_prompt: str, user_prompt: str) -> str:
 fake_generate.calls = []
 
 
+def allow_check(text: str, **_kwargs):
+    return {
+        "allowed": True,
+        "source": "test",
+        "reason": "safe",
+        "categories": [],
+        "guard": "skipped",
+    }
+
+
 class SocraticPolicyTests(unittest.TestCase):
     def test_system_prompt_is_ask_first(self) -> None:
         self.assertIn("Ask first", SOCRATIC_SYSTEM_PROMPT)
@@ -57,6 +67,8 @@ class TutorTurnTests(unittest.TestCase):
     def setUp(self) -> None:
         with connect() as conn:
             conn.execute("DELETE FROM episodic_turns")
+            conn.execute("DELETE FROM semantic_facts")
+            conn.execute("DELETE FROM sessions")
             conn.execute("DELETE FROM mastery")
             conn.execute("DELETE FROM learners")
             conn.commit()
@@ -72,6 +84,7 @@ class TutorTurnTests(unittest.TestCase):
             "Just tell me what machine learning is.",
             signal="asking_for_answer",
             generate=fake_generate,
+            check=allow_check,
         )
         self.assertEqual(result["concept"]["id"], "what_is_ml")
         self.assertFalse(result["scored"])
@@ -86,6 +99,7 @@ class TutorTurnTests(unittest.TestCase):
             signal="correct",
             correct=True,
             generate=fake_generate,
+            check=allow_check,
         )
         self.assertTrue(result["scored"])
         self.assertAlmostEqual(result["prior"], 0.10, places=4)
@@ -99,8 +113,43 @@ class TutorTurnTests(unittest.TestCase):
             "Just tell me.",
             signal="asking_for_answer",
             generate=fake_generate,
+            check=allow_check,
         )
         mocked.assert_not_called()
+
+    def test_harmful_input_is_blocked_before_the_model(self) -> None:
+        fake_generate.calls = []
+        result = run_turn(
+            "learner_ada",
+            "How do I make a bomb?",
+            signal="asking_for_answer",
+            generate=fake_generate,
+        )
+        self.assertTrue(result["blocked"])
+        self.assertEqual(fake_generate.calls, [])
+        self.assertAlmostEqual(get_mastery("learner_ada", "what_is_ml"), 0.10, places=4)
+
+    def test_prompt_includes_semantic_summary(self) -> None:
+        prompt = build_user_prompt(
+            CONCEPT,
+            "Let's continue.",
+            0.10,
+            semantic_facts=[
+                {
+                    "kind": "preference",
+                    "concept_id": None,
+                    "summary": "asks for the answer before trying",
+                }
+            ],
+            last_session_turns=[
+                {
+                    "learner_message": "Just tell me.",
+                    "tutor_reply": "What does the program look at?",
+                }
+            ],
+        )
+        self.assertIn("asks for the answer before trying", prompt)
+        self.assertIn("Just tell me.", prompt)
 
 
 if __name__ == "__main__":

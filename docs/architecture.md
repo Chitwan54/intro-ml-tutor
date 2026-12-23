@@ -36,10 +36,12 @@ flowchart TD
 
 LangGraph runs one turn at a time:
 
-1. `read_signal` — correct, partial, stuck, or asking for the answer
-2. `select_concept` — walk the Neo4j curriculum graph; prefer ready concepts with low mastery
+1. `select_concept` — walk the Neo4j curriculum graph; prefer ready concepts with low mastery
+2. `read_signal` — Grok labels the turn as correct, incorrect, partial, stuck, or asking for the answer
 3. `scaffold` — Socratic reply: ask first, hint if stuck, explain only after an attempt
 4. `update_mastery` — write the BKT update, episodic memory, and any semantic promotion
+
+Safety still gates the graph. The learner message is checked after concept selection, and the tutor reply is checked after scaffolding. A blocked turn skips `read_signal` and `scaffold`. Concept selection runs first so the classifier can see the current concept and the last tutor question. Only `correct` and `incorrect` update BKT.
 
 ## Learner model
 

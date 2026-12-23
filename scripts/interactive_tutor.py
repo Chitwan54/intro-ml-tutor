@@ -19,7 +19,7 @@ from packages.memory.store import (
     init_schema,
     start_session,
 )
-from packages.tutor.turn import draft_reply, known_concept_ids, run_turn, select_concept
+from packages.tutor.turn import known_concept_ids, run_turn, select_concept
 
 LEARNER_ID = "learner_you"
 
@@ -35,7 +35,10 @@ def reset_learner(learner_id: str) -> None:
 
 def print_bkt(result: dict) -> None:
     concept_id = result["concept"]["id"]
-    print(f"\nBKT update for {concept_id}")
+    print(f"\nclassified signal         = {result['signal']}")
+    if result.get("signal_rationale"):
+        print(f"  rationale               = {result['signal_rationale']}")
+    print(f"BKT update for {concept_id}")
     print(f"  prior P(knows)         = {result['prior']:.4f}")
     if not result["scored"]:
         print("  no attempt scored; probabilities stay put")
@@ -47,20 +50,6 @@ def print_bkt(result: dict) -> None:
     print(f"  P(observation)         = {result['p_observation']:.4f}")
     print(f"  P(knows | answer)      = {result['posterior']:.4f}")
     print(f"  P(knows) after learn   = {result['mastery']:.4f}")
-
-
-def ask_score() -> bool | None:
-    while True:
-        raw = input(
-            "Score this turn? [c]orrect / [i]ncorrect / [s]kip if you did not attempt: "
-        ).strip().lower()
-        if raw in {"c", "correct"}:
-            return True
-        if raw in {"i", "incorrect"}:
-            return False
-        if raw in {"s", "skip"}:
-            return None
-        print("Please type c, i, or s.")
 
 
 def main() -> None:
@@ -98,31 +87,16 @@ def main() -> None:
             continue
 
         print("tutor is thinking...")
-        drafted = draft_reply(LEARNER_ID, learner_message)
-        print(f"tutor: {drafted['tutor_reply']}")
-        if drafted["blocked"]:
-            run_turn(
-                LEARNER_ID,
-                learner_message,
-                signal="blocked",
-                tutor_reply=drafted["tutor_reply"],
-                concept=drafted["concept"],
-                session_id=session_id,
-            )
-            print("This turn was blocked by the safety check. Mastery stays put.\n")
-            continue
-
-        correct = ask_score()
-        signal = "asking_for_answer" if correct is None else ("correct" if correct else "incorrect")
         result = run_turn(
             LEARNER_ID,
             learner_message,
-            signal=signal,
-            correct=correct,
-            tutor_reply=drafted["tutor_reply"],
-            concept=drafted["concept"],
             session_id=session_id,
         )
+        print(f"tutor: {result['tutor_reply']}")
+        if result["blocked"]:
+            print("This turn was blocked by the safety check. Mastery stays put.\n")
+            continue
+
         print_bkt(result)
 
         known = known_concept_ids(LEARNER_ID)

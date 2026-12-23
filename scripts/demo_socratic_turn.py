@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Run one live Socratic tutor turn against Grok, then score a follow-up attempt."""
+"""Run one live Socratic tutor turn against Grok, then a follow-up attempt."""
 
 from __future__ import annotations
 
@@ -37,10 +37,10 @@ def main() -> None:
     opening = run_turn(
         learner_id,
         "I'm new to this. Can you just tell me what machine learning is?",
-        signal="asking_for_answer",
     )
     print(f"\nconcept: {opening['concept']['id']} — {opening['concept']['title']}")
     print(f"learner: I'm new to this. Can you just tell me what machine learning is?")
+    print(f"signal: {opening['signal']}")
     print(f"tutor: {opening['tutor_reply']}")
     print(f"mastery unchanged: {opening['prior']:.4f} -> {opening['mastery']:.4f}")
 
@@ -51,12 +51,11 @@ def main() -> None:
     attempt = run_turn(
         learner_id,
         attempt_text,
-        signal="correct",
-        correct=True,
     )
     print(f"\nlearner: {attempt_text}")
+    print(f"signal: {attempt['signal']}")
     print(f"tutor: {attempt['tutor_reply']}")
-    print(f"after correct attempt: {attempt['prior']:.4f} -> {attempt['mastery']:.4f}")
+    print(f"after attempt: {attempt['prior']:.4f} -> {attempt['mastery']:.4f}")
 
     known = known_concept_ids(learner_id)
     unlocked = unlocked_concepts(known)

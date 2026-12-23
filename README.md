@@ -2,7 +2,7 @@
 
 Adaptive personal tutor for **Intro to Machine Learning**. The first goal is learning how real agentic products are built. The second is a consumer product that can be pitched.
 
-This repo is being built step by step. BKT, the Neo4j curriculum, Postgres learner state, and the first Socratic Grok turn are in place. The FastAPI/Next.js loop is still ahead.
+This repo is being built step by step. BKT, the Neo4j curriculum, Postgres learner state, safety, session memory, and the LangGraph tutor loop are in place. The FastAPI/Next.js loop is still ahead.
 
 ## Architecture
 
@@ -36,7 +36,7 @@ Python API and Next.js app stubs live in `apps/`. Implementation starts in Phase
 ```bash
 python3 -m venv .venv
 .venv/bin/pip install -r requirements.txt
-.venv/bin/python scripts/demo_socratic_turn.py
+.venv/bin/python scripts/demo_langgraph_turn.py
 ```
 
 ## Daily commit

@@ -2,3 +2,4 @@ neo4j
 python-dotenv
 psycopg[binary]
 xai-sdk
+langgraph

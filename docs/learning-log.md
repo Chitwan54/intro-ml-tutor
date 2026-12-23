@@ -2,6 +2,13 @@
 
 Record what each build step taught. Newest entries go at the top.
 
+## 2026-12-23 — Step 8 LangGraph tutor loop
+
+- One turn is now a LangGraph state machine: select concept, read signal, scaffold, update mastery.
+- Grok classifies the learner turn. The learner no longer scores themselves.
+- Only `correct` and `incorrect` update BKT. Asking for the answer, stuck, and partial stay unscored.
+- A blocked safety check skips the classifier and the tutor model.
+
 ## 2026-12-23 — Hosted Guard switched to GPT OSS Safeguard
 
 - Groq no longer hosts Llama Guard 4, so the hosted Guard is now GPT OSS Safeguard 20B.

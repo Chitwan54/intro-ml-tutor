@@ -102,15 +102,47 @@ def run_turn(
     learner_id: str,
     learner_message: str,
     *,
-    signal: str,
+    signal: str | None = None,
     correct: bool | None = None,
     generate: Callable[[str, str], str] | None = None,
+    classify: Callable[..., dict[str, Any]] | None = None,
     check: Callable[..., dict[str, Any]] | None = None,
     tutor_reply: str | None = None,
     concept: dict[str, str] | None = None,
     session_id: str | None = None,
 ) -> dict[str, Any]:
-    """Run one Socratic turn. Score with BKT only when `correct` is provided."""
+    """Run one Socratic turn. If `signal` is omitted, LangGraph classifies it."""
+    if signal is None and tutor_reply is None and concept is None:
+        from packages.tutor.graph import run_policy_turn
+
+        result = run_policy_turn(
+            learner_id,
+            learner_message,
+            session_id=session_id,
+            generate=generate,
+            classify=classify,
+            check=check,
+        )
+        return {
+            "concept": result["concept"],
+            "tutor_reply": result["tutor_reply"],
+            "prior": result["prior"],
+            "mastery": result["mastery"],
+            "p_observation": result["p_observation"],
+            "posterior": result["posterior"],
+            "turn_id": result["turn_id"],
+            "scored": result["scored"],
+            "correct": result["correct"],
+            "blocked": result["blocked"],
+            "semantic_facts": result["semantic_facts"],
+            "signal": result["signal"],
+            "signal_rationale": result.get("signal_rationale"),
+            "path": result.get("path", []),
+        }
+
+    if signal is None:
+        raise RuntimeError("signal is required when replaying a drafted turn.")
+
     blocked = False
     if tutor_reply is None or concept is None:
         drafted = draft_reply(
@@ -150,4 +182,5 @@ def run_turn(
         "correct": correct,
         "blocked": blocked,
         "semantic_facts": facts,
+        "signal": signal,
     }

@@ -10,6 +10,7 @@ from __future__ import annotations
 import json
 import os
 import re
+import time
 import urllib.error
 import urllib.request
 from typing import Any, Callable
@@ -158,14 +159,26 @@ def call_hosted_guard(messages: list[dict[str, str]]) -> str:
         with urllib.request.urlopen(request, timeout=60) as response:
             body = json.loads(response.read().decode("utf-8"))
     except urllib.error.HTTPError as exc:
-        detail = ""
-        try:
-            err_body = json.loads(exc.read().decode("utf-8"))
-            detail = str((err_body.get("error") or {}).get("message") or "")
-        except Exception:
+        if exc.code == 429:
+            retry_after = exc.headers.get("retry-after") if exc.headers else None
+            wait_s = int(retry_after) if retry_after and str(retry_after).isdigit() else 21
+            time.sleep(wait_s)
+            try:
+                with urllib.request.urlopen(request, timeout=60) as response:
+                    body = json.loads(response.read().decode("utf-8"))
+            except urllib.error.HTTPError as retry_exc:
+                raise RuntimeError(
+                    f"Guard request failed with HTTP {retry_exc.code}."
+                ) from retry_exc
+        else:
             detail = ""
-        suffix = f" {detail}" if detail else ""
-        raise RuntimeError(f"Guard request failed with HTTP {exc.code}.{suffix}") from exc
+            try:
+                err_body = json.loads(exc.read().decode("utf-8"))
+                detail = str((err_body.get("error") or {}).get("message") or "")
+            except Exception:
+                detail = ""
+            suffix = f" {detail}" if detail else ""
+            raise RuntimeError(f"Guard request failed with HTTP {exc.code}.{suffix}") from exc
 
     message = body["choices"][0]["message"]
     content = message.get("content") or ""

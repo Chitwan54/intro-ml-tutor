@@ -2,7 +2,7 @@
 
 Adaptive personal tutor for **Intro to Machine Learning**. The first goal is learning how real agentic products are built. The second is a consumer product that can be pitched.
 
-This repo currently holds the Phase 0 scaffold: architecture, package boundaries, local infra, and the daily `dev` commit job. The tutor loop is not implemented yet.
+This repo is being built step by step. BKT, the Neo4j curriculum, Postgres learner state, and the first Socratic Grok turn are in place. The FastAPI/Next.js loop is still ahead.
 
 ## Architecture
 
@@ -32,6 +32,12 @@ docker compose -f infra/docker-compose.yml up -d
 ```
 
 Python API and Next.js app stubs live in `apps/`. Implementation starts in Phase 1.
+
+```bash
+python3 -m venv .venv
+.venv/bin/pip install -r requirements.txt
+.venv/bin/python scripts/demo_socratic_turn.py
+```
 
 ## Daily commit
 

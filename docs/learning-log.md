@@ -2,6 +2,22 @@
 
 Record what each build step taught. Newest entries go at the top.
 
+## 2026-12-23 — Step 5 first Socratic LLM turn
+
+- Wired the tutor to SpaceXSI / xAI with a strict ask-first prompt.
+- The policy is a conversation rule: ask first, hint if stuck, explain only after an attempt.
+- Scoring stays in BKT. The model writes the reply; it does not update mastery.
+- An opening “just tell me” turn is stored without a BKT update. A later correct attempt still moves mastery from 0.10 to 0.4333.
+- A live Grok turn asked a guiding question instead of lecturing, then followed up after a correct attempt.
+- After that correct attempt, mastery moved from 0.10 to 0.4333 and Neo4j unlocked `data_and_labels`.
+
+## 2026-12-23 — Step 4 Postgres learner state
+
+- Stored learners, per-concept mastery, and episodic turns in Postgres.
+- A correct `train_test_split` answer now persists BKT mastery from 0.10 to 0.4333.
+- Turns are scoped by learner id, so one learner cannot read another learner's history.
+- Memory is rows in a database, not markdown files.
+
 ## 2026-12-22 — Step 3 curriculum graph
 
 - Seeded 10 intro-ML concepts and 12 prerequisite edges in Neo4j.
